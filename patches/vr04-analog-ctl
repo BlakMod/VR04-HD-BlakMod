@@ -1,0 +1,115 @@
+#!/bin/sh
+# Standalone HD <-> Analog switcher for BetaFPV VR04 HD (fpvOS BlakMod Edition)
+# Works completely standalone from built-in firmware/binary, and optionally
+# prefers newer override files in /mnt/sd/analog/ when present.
+SD_DIR=/mnt/sd/analog
+FW_ANALOG=analogascention-vr04-sdio.img
+FW_HD=open8030.img
+CFG=p1-gnd-radio.json
+MMC=/sys/bus/platform/drivers/dwmmc_artosyn
+HOST=1b00000.mmc
+PWRSEQ=/sys/bus/platform/drivers/ar9311-radio-pwrseq
+LOG=/tmp/vr04-analog.log
+DLOG=/tmp/vr04-mode-switch.log
+LOCK=/run/vr04-analog.lock
+
+exec 9>"$LOCK"
+flock -n 9 || { echo "vr04-analog-ctl: switch already in progress" >&2; exit 0; }
+
+is_analog() {
+    ps | grep -v grep | grep -q 'aa-vr04'
+}
+
+reset_radio() {
+    fw="$1"
+    shift
+    dev=
+    for d in "$PWRSEQ"/*; do
+        [ -L "$d" ] && [ -e "$d/driver" ] && dev=${d##*/}
+    done
+    [ -n "$dev" ] || { echo "vr04-analog-ctl: no pwrseq device" >&2; return 1; }
+    [ ! -e "$MMC/$HOST" ] || echo "$HOST" > "$MMC/unbind" || return 1
+    ! grep -q '^arlink ' /proc/modules || rmmod arlink || return 1
+    echo "$dev" > "$PWRSEQ/unbind" && echo "$dev" > "$PWRSEQ/bind" && echo "$HOST" > "$MMC/bind" || return 1
+    modprobe arlink fw_name="$fw" cfg_name="$CFG" "$@" || return 1
+    i=0
+    while [ "$i" -lt 24 ]; do
+        [ -c /dev/arlink0 ] && return 0
+        sleep 0.25
+        i=$((i + 1))
+    done
+    return 1
+}
+
+resolve_bins() {
+    mkdir -p /mnt/sd/fpvos/recordings /mnt/sd/fpvos/analog-dvr 2>/dev/null || true
+    if [ -f "$SD_DIR/$FW_ANALOG" ]; then
+        cp "$SD_DIR/$FW_ANALOG" "/lib/firmware/$FW_ANALOG" 2>/dev/null || true
+    fi
+    if [ -f "$SD_DIR/aa-vr04" ]; then
+        cp "$SD_DIR/aa-vr04" /tmp/aa-vr04 && chmod +x /tmp/aa-vr04
+        AA_BIN=/tmp/aa-vr04
+    else
+        AA_BIN=/usr/bin/aa-vr04
+    fi
+}
+
+do_daemon() {
+    if ! ps | grep -v grep | grep -q 'vr04-mode-switch'; then
+        nohup /usr/sbin/vr04-mode-switch </dev/null >>"$DLOG" 2>&1 9>&- &
+        echo "vr04-analog-ctl: button daemon started (hold BACK 2.5s to toggle HD <-> Analog)"
+    fi
+}
+
+do_start() {
+    resolve_bins
+    do_daemon
+    /etc/init.d/S60kestrel-gnd stop 2>/dev/null || true
+    killall kestrel-gnd aa-vr04 2>/dev/null || true
+    sleep 0.6
+    killall -9 aa-vr04 2>/dev/null || true
+    sleep 0.2
+    if [ ! -f /tmp/.vr04-analog-fw ] || [ ! -c /dev/arlink0 ]; then
+        reset_radio "$FW_ANALOG" rx_queue_kb=4096 sock_queue_kb=4096 || {
+            echo "vr04-analog-ctl: analog radio load failed, restoring HD" >&2
+            reset_radio "$FW_HD" || true
+            /etc/init.d/S60kestrel-gnd start 9>&- 2>/dev/null || true
+            exit 1
+        }
+        touch /tmp/.vr04-analog-fw
+    fi
+    # Mode 29 (narrow DMA + classic ardsp decoder): low SDIO bandwidth & CPU load on dual-core AR9311
+    AA_ENV="AA_SAMPLE_PATH=dma AA_DECODER=fast AA_FAST_THREAD=1 AA_FAST_CORE=1 AA_FAST_PRIO=5 AA_FAST_HALF=1 AA_FAST_CSMOOTH=0 AA_FAST_IQ=0 AA_MAIN_CORE=0 AA_AFC_SIDE=1 AAF_LIGHT_TL=1 AAF_PAIR=0 AAF_BACKW=0 AAF_CR=0 AAF_WEAK=0 AAF_DRIFT=0 AAF_INTERP=0 AAF_WLOOP=0 AAF_NSTAIL=0 AAF_EARLY=0 AA_DEBUG_HOOKS=1"
+    [ -f "$SD_DIR/mode.env" ] && . "$SD_DIR/mode.env"
+    nohup env $AA_ENV "$AA_BIN" </dev/null >"$LOG" 2>&1 9>&- &
+    sleep 1
+    echo "vr04-analog-ctl: AnalogAscention started ($AA_BIN, PID $!, env: $AA_ENV)"
+}
+
+do_stop() {
+    killall aa-vr04 2>/dev/null || true
+    sleep 0.6
+    killall -9 aa-vr04 2>/dev/null || true
+    sleep 0.2
+    rm -f /tmp/.vr04-analog-fw
+    reset_radio "$FW_HD" || true
+    /etc/init.d/S60kestrel-gnd start 9>&- 2>/dev/null || true
+    echo "vr04-analog-ctl: returned to fpvOS HD"
+}
+
+do_toggle() {
+    if is_analog; then do_stop; else do_start; fi
+}
+
+case "${1:-toggle}" in
+    start)   do_start ;;
+    stop)    do_stop ;;
+    toggle)  do_toggle ;;
+    restart) do_start ;;
+    daemon)  do_daemon ;;
+    status)
+        if is_analog; then echo "mode: ANALOG"; else echo "mode: HD"; fi
+        ps | grep -E 'aa-vr04|kestrel-gnd|vr04-mode-switch' | grep -v grep
+        ;;
+    *) echo "Usage: $0 {start|stop|toggle|restart|daemon|status}" >&2; exit 1 ;;
+esac
