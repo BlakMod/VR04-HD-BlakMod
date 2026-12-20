@@ -1,0 +1,1 @@
+fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b  fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
