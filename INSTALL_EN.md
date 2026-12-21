@@ -18,7 +18,7 @@
 
 ## 2. Starting from Stock BetaFPV Firmware (First-Time Setup)
 If your VR04 HD goggles have never had `fpvOS` installed before:
-1. First install base **`fpvOS`** into Bank 2 using the official `fpvOS` recovery utility (this preserves stock BetaFPV safely in Bank 1).
+1. First install base **`fpvOS`** into Bank 2 using the official **[fpvOS Recovery](https://github.com/gehee/fpvOS/releases)** utility (this preserves stock BetaFPV safely in Bank 1).
 2. Once `fpvOS` boots normally, continue to **Step 3** below to install **fpvOS · BlakMod Edition**.
 
 ---

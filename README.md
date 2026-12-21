@@ -58,7 +58,7 @@ Full step-by-step guides with screenshots/commands & rollback instructions:
 2. Verify checksum against [`SHA256SUMS.txt`](SHA256SUMS.txt):
    ```text
    fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b  fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
-   a453eb6916855318778c30ebde9e91ee9f18d1f24f8fe69f969d859d9e621b41  BlakMod_VR04_Installer.exe
+   e9c7667274e2e09f3d0ab163d2ec3585f78009bc9bda817c2c5b066f5dd17457  BlakMod_VR04_Installer.exe
    ```
 3. Power on your VR04 HD goggles, connect via **USB-C data cable**, and run:
    ```bash
@@ -67,7 +67,7 @@ Full step-by-step guides with screenshots/commands & rollback instructions:
    ```
 4. Wait for `"installed": true` and `"boot_verified": true` (~50 seconds). Goggles reboot automatically into **fpvOS · BlakMod**!
 
-> **Starting from stock BetaFPV firmware?** First install base `fpvOS` into Bank 2 using the official `fpvOS` recovery tool (keeping stock BetaFPV intact in Bank 1), then flash `fpvos-vr04-hd-2026.11.beta1-blakmod.fwu` above. See [INSTALL_EN.md](INSTALL_EN.md) / [INSTALL_PL.md](INSTALL_PL.md) for details.
+> **Starting from stock BetaFPV firmware?** First install base `fpvOS` into Bank 2 using the official **[fpvOS Recovery](https://github.com/gehee/fpvOS/releases)** tool (keeping stock BetaFPV intact in Bank 1), then flash `fpvos-vr04-hd-2026.11.beta1-blakmod.fwu` above. See [INSTALL_EN.md](INSTALL_EN.md) / [INSTALL_PL.md](INSTALL_PL.md) for details.
 
 ---
 
@@ -106,8 +106,8 @@ Full step-by-step guides with screenshots/commands & rollback instructions:
 ## 🙏 Credits & Upstream Projects
 
 Built on top of the incredible open-source FPV ecosystem:
-- **[fpvOS](https://github.com/fpvOS)** — Open-source operating system & ground-unit UI for Artosyn AR9311/AR8030 hardware
-- **[AnalogAscention](https://github.com/fpvOS)** — Software-defined 5.8 GHz analog receiver for AR8030
-- **Open8030** — Open-source AR8030 SDIO radio firmware
+- **[fpvOS (`gehee/fpvOS`)](https://github.com/gehee/fpvOS)** — Open-source operating system & ground-unit UI for Artosyn AR9311/AR8030 hardware
+- **[AnalogAscention (`abdukir/AnalogAscention`)](https://github.com/abdukir/AnalogAscention)** — Software-defined 5.8 GHz analog receiver for AR8030
+- **[Open8030 (`gehee/Open8030`)](https://github.com/gehee/Open8030)** — Open-source AR8030 SDIO radio firmware
 
 *Use at your own risk. Always verify SHA256 checksums before flashing.*

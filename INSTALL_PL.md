@@ -18,7 +18,7 @@
 
 ## 2. Jeśli gogle mają jeszcze fabryczny system BetaFPV (pierwsza instalacja)
 Jeśli nigdy wcześniej nie wgrywałeś `fpvOS` na swoje VR04 HD:
-1. Najpierw zainstaluj bazowy system **fpvOS** do Bank 2 za pomocą oficjalnego narzędzia `fpvOS recovery` (gogle przechodzą w tryb USB recovery, a fabryczny system BetaFPV zostaje bezpiecznie w Bank 1).
+1. Najpierw zainstaluj bazowy system **fpvOS** do Bank 2 za pomocą oficjalnego narzędzia **[fpvOS Recovery](https://github.com/gehee/fpvOS/releases)** (gogle przechodzą w tryb USB recovery, a fabryczny system BetaFPV zostaje bezpiecznie w Bank 1).
 2. Po pierwszym uruchomieniu `fpvOS` przejdź do **kroku 3** poniżej, aby wgrać **fpvOS · BlakMod Edition**.
 
 ---
