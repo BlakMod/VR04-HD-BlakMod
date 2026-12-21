@@ -26,7 +26,7 @@ APP_VERSION = "v1.0.0-beta1"
 DEFAULT_FWU_NAME = "fpvos-vr04-hd-2026.11.beta1-blakmod.fwu"
 EXPECTED_SHA256 = "fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b"
 GITHUB_URL = "https://github.com/BlakMod/VR04-HD-BlakMod"
-FPVOS_URL = "https://github.com/fpvOS/fpvOS/releases"
+FPVOS_URL = "https://github.com/gehee/fpvOS/releases"
 YOUTUBE_URL = "https://youtu.be/gDYycnnQeLA"
 
 HEADER = struct.Struct("<IHHHHIHHIIII")
