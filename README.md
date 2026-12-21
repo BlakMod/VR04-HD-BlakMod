@@ -47,21 +47,25 @@ Full step-by-step guides with screenshots/commands & rollback instructions:
 - 🇵🇱 **Polska instrukcja instalacji:** [INSTALL_PL.md](INSTALL_PL.md)
 - 🇬🇧 **English Installation Guide:** [INSTALL_EN.md](INSTALL_EN.md)
 
-### Summary (for goggles already running `fpvOS`)
-1. Download **`BlakMod-VR04-HD-v1.0.0-beta1-Windows-Pack.zip`** (or `fpvos-vr04-hd-2026.11.beta1-blakmod.fwu`) from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)**.
+### Easiest Way — Standalone Windows GUI Installer (No Python Needed!)
+1. Download **`BlakMod_VR04_Installer.exe`** from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)** *(includes the verified `.fwu` firmware + microSD Analog config built right in)*.
+2. Double-click **`BlakMod_VR04_Installer.exe`** (switch **EN / PL** in the top-right corner).
+3. Power ON your VR04 HD goggles (running `fpvOS`), plug in USB-C, and click **`INSTALL fpvOS · BLAKMOD (Bank 2)`** (~50 seconds, auto-verifies SHA256 & boot).
+4. *(Recommended for Analog)* Click **`Prepare microSD Card (Analog Config)`** in the same app and pick your microSD card drive to copy the 0-drop PAL 50 fps config automatically.
+
+### CLI / Manual Install (Windows / Linux / macOS)
+1. Download **`fpvos-vr04-hd-2026.11.beta1-blakmod.fwu`** (or `BlakMod-VR04-HD-v1.0.0-beta1-Windows-Pack.zip`) from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)**.
 2. Verify checksum against [`SHA256SUMS.txt`](SHA256SUMS.txt):
    ```text
    fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b  fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
+   a453eb6916855318778c30ebde9e91ee9f18d1f24f8fe69f969d859d9e621b41  BlakMod_VR04_Installer.exe
    ```
-3. Power on your VR04 HD goggles, connect them to your PC via a **USB-C data cable**, and run:
-   - **Windows 1-click:** double-click `tools/flash_vr04_blakmod.bat`
-   - **CLI (Windows/Linux/macOS):**
-     ```bash
-     pip install pyserial
-     python tools/client_win.py --board p1-gnd install fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
-     ```
+3. Power on your VR04 HD goggles, connect via **USB-C data cable**, and run:
+   ```bash
+   pip install pyserial
+   python tools/client_win.py --board p1-gnd install fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
+   ```
 4. Wait for `"installed": true` and `"boot_verified": true` (~50 seconds). Goggles reboot automatically into **fpvOS · BlakMod**!
-5. *(Recommended for Analog)* Copy [`patches/analogascention.conf`](patches/analogascention.conf) to `/fpvos/analogascention.conf` on your microSD card (ensures `noise_reduction: 0`, `field_display: 0`, `reception_log: 0` for 0-drop 50 fps PAL).
 
 > **Starting from stock BetaFPV firmware?** First install base `fpvOS` into Bank 2 using the official `fpvOS` recovery tool (keeping stock BetaFPV intact in Bank 1), then flash `fpvos-vr04-hd-2026.11.beta1-blakmod.fwu` above. See [INSTALL_EN.md](INSTALL_EN.md) / [INSTALL_PL.md](INSTALL_PL.md) for details.
 
