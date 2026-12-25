@@ -22,11 +22,11 @@ from pathlib import Path
 import serial
 import serial.tools.list_ports
 
-APP_VERSION = "v1.0.0-beta1"
-DEFAULT_FWU_NAME = "fpvos-vr04-hd-2026.11.beta1-blakmod.fwu"
-EXPECTED_SHA256 = "fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b"
+APP_VERSION = "v1.0.0-beta2"
+DEFAULT_FWU_NAME = "fpvos-vr04-hd-2026.11.beta2-blakmod.fwu"
+EXPECTED_SHA256 = "220dd0bf6703d11c0071e16744e6dcd86e8ee3ad4ad09bc07b7d03436068e921"
 GITHUB_URL = "https://github.com/BlakMod/VR04-HD-BlakMod"
-FPVOS_URL = "https://github.com/gehee/fpvOS/releases"
+FPVOS_URL = "https://gehee.github.io/fpvOS_flasher/"
 YOUTUBE_URL = "https://youtu.be/gDYycnnQeLA"
 
 HEADER = struct.Struct("<IHHHHIHHIIII")
@@ -97,14 +97,22 @@ TEXTS = {
             "switch to fpvOS must happen over USB-C into Bank 2.\n"
             "The big safety advantage: your factory BetaFPV system stays 100% untouched in Bank 1!\n\n"
             "Easy 2-Step First-Time Setup:\n"
-            "1. Download and run the official 'fpvOS Recovery' tool for Windows (link below) to install "
-            "base fpvOS onto Bank 2 (1-click USB recovery — takes ~1 minute).\n"
+            "1. Open the official web 'fpvOS Flasher' (Chrome/Edge, link below) to install "
+            "base fpvOS onto Bank 2 (1-click USB install — takes ~1 minute).\n"
             "2. Once the goggles boot into fpvOS, plug in USB-C and click 'INSTALL fpvOS · BLAKMOD' "
             "right here in this installer (~50 seconds, no Python needed!).\n\n"
-            "After that, all future BlakMod updates are 1-click right from this app!"
+            "IMPORTANT FOR DIGITAL HD: fpvOS uses Open8030 radio firmware — remember to also flash "
+            "fpvOS onto your drone's P1 Air Unit from the same fpvOS Flasher page (also safe Bank 2)!"
         ),
-        "stock_open_fpvos": "Open official fpvOS Releases",
+        "stock_open_fpvos": "Open official fpvOS Flasher",
         "stock_close": "Close",
+        "err_wrong_model": (
+            "Hardware mismatch detected BEFORE flashing (goggles untouched & 100% safe)!\n\n"
+            "Detected device tree: {tree}\n"
+            "This bundled firmware is for standard BetaFPV VR04 HD (non-Pro: betafpv,p1-goggle) ONLY.\n\n"
+            "If you have a VR04 HD Pro or P1 HD Nano VRX, please open an Issue on github.com/BlakMod/VR04-HD-BlakMod "
+            "to request a matching build."
+        ),
     },
     "PL": {
         "title": f"Instalator fpvOS · BlakMod ({APP_VERSION}) — BetaFPV VR04 HD",
@@ -162,14 +170,21 @@ TEXTS = {
             "instalacja fpvOS musi przejść po USB-C do Bank 2.\n"
             "Ogromna zaleta: fabryczny system BetaFPV zostaje w 100% nienaruszony w Bank 1!\n\n"
             "Prosta instalacja w 2 krokach:\n"
-            "1. Pobierz i uruchom raz oficjalne narzędzie 'fpvOS Recovery' dla Windows (link poniżej), "
+            "1. Otwórz oficjalny webowy 'fpvOS Flasher' w Chrome/Edge (link poniżej), "
             "żeby wgrać bazowy fpvOS na Bank 2 (~1 minuta).\n"
             "2. Gdy gogle uruchomią się w fpvOS, podepnij kabel USB-C i kliknij 'ZAINSTALUJ fpvOS · BLAKMOD' "
             "tutaj w instalatorze (~50 sekund, bez Pythona!).\n\n"
-            "Każda kolejna aktualizacja BlakMod to już tylko 1 kliknięcie w tej aplikacji!"
+            "WAŻNE DLA DIGITAL HD: fpvOS używa otwartego radia Open8030 — wgraj fpvOS również na Air Unit "
+            "w dronie z tej samej strony fpvOS Flasher (tam też zostaje bezpieczny fabryczny Bank 1)!"
         ),
-        "stock_open_fpvos": "Otwórz oficjalne wydania fpvOS",
+        "stock_open_fpvos": "Otwórz oficjalny fpvOS Flasher",
         "stock_close": "Zamknij",
+        "err_wrong_model": (
+            "Wykryto inny model sprzętu PRZED zapisem (gogle nietknięte i w 100% bezpieczne)!\n\n"
+            "Wykryte drzewo urządzenia (unit_tree): {tree}\n"
+            "Wbudowany obraz jest WYŁĄCZNIE dla zwykłych BetaFPV VR04 HD (non-Pro: betafpv,p1-goggle).\n\n"
+            "Jeśli masz VR04 HD Pro lub P1 HD Nano VRX, załóż Issue na github.com/BlakMod/VR04-HD-BlakMod."
+        ),
     },
 }
 
@@ -204,7 +219,7 @@ def find_fpvos_port(board: dict) -> str | None:
 
 
 class WinClient:
-    def __init__(self, ser: serial.Serial, board: dict, timeout: float = 30.0):
+    def __init__(self, ser: serial.Serial, board: dict, timeout: float = 45.0):
         self.ser = ser
         self.board = board
         self.timeout = timeout
@@ -222,14 +237,29 @@ class WinClient:
                 buf.extend(chunk)
         return bytes(buf)
 
+    def _write_all(self, data: bytes, deadline: float):
+        """Write in 16 KB USB slices so Windows usbser.sys stays fast without stalling on large bursts."""
+        mv = memoryview(data)
+        off = 0
+        total = len(mv)
+        while off < total:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                raise TimeoutError("USB write timeout")
+            self.ser.write_timeout = min(rem, 5.0)
+            end = min(off + 16384, total)
+            sent = self.ser.write(mv[off:end])
+            if not sent:
+                raise TimeoutError("USB write stalled (0 bytes sent)")
+            off += sent
+        self.ser.flush()
+
     def exchange(self, command: int, data: bytes = b"", limit: int = 4096) -> bytes:
         seq = self.sequence
         self.sequence += 1
         req = packet(command, data, seq)
         deadline = time.monotonic() + self.timeout
-        self.ser.write_timeout = self.timeout
-        self.ser.write(req)
-        self.ser.flush()
+        self._write_all(req, deadline)
         header = self.exact(36, deadline)
         fields = HEADER.unpack(header)
         if (
@@ -295,7 +325,8 @@ class WinClient:
             b"host",
         )
         self.ack(0x73, meta)
-        chunk = min(info["chunk_limit"], 256 * 1024)
+        # 64 KB protocol chunks (written in 16 KB USB slices) balance speed and usbser.sys reliability
+        chunk = min(info["chunk_limit"], 64 * 1024)
         cur = 0
         last_pct = -1
         for off in range(0, len(payload), chunk):
@@ -698,8 +729,12 @@ class BlakModInstallerApp:
             prog(5, "Connecting to VR04 HD updater...")
             ser, cli = open_client(P1_GND_BOARD)
             info = cli.info()
-            log(f"Connected: {info['sdk']} | detail: {info['detail']} | hw: {info['hardware']}")
+            tree = (info.get("unit_tree") or "").strip()
+            log(f"Connected: {info['sdk']} | tree: {tree or 'unknown'} | detail: {info['detail']} | hw: {info['hardware']}")
             log(f"SHA256 verified: {sha}")
+
+            if (not self.is_custom_fwu) and tree in ("betafpv,p1-goggle-pro", "betafpv,p1-nano-vrx"):
+                raise RuntimeError(self.t("err_wrong_model", tree=tree))
 
             if cli.clean():
                 prog(10, "Rebooting goggles into clean RAM mode (~10s)...")

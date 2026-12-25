@@ -60,14 +60,27 @@ class WinClient:
                 buf.extend(chunk)
         return bytes(buf)
 
+    def _write_all(self, data, deadline):
+        mv = memoryview(data)
+        off = 0
+        total = len(mv)
+        while off < total:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                raise TimeoutError('USB write timeout')
+            self.ser.write_timeout = min(rem, 5.0)
+            sent = self.ser.write(mv[off:min(off + 16384, total)])
+            if not sent:
+                raise TimeoutError('USB write stalled')
+            off += sent
+        self.ser.flush()
+
     def exchange(self, command, data=b'', limit=4096):
         seq = self.sequence
         self.sequence += 1
         req = packet(command, data, seq)
         deadline = time.monotonic() + self.timeout
-        self.ser.write_timeout = self.timeout
-        self.ser.write(req)
-        self.ser.flush()
+        self._write_all(req, deadline)
         header = self.exact(36, deadline)
         fields = HEADER.unpack(header)
         if (fields[:3] != (0x4152544f, 0xcdc, 2) or fields[5] != command or
@@ -118,7 +131,7 @@ class WinClient:
         meta = struct.pack('<64sii128s128s', hashlib.md5(payload).hexdigest().encode(),
                            len(payload), 1, dest.encode(), b'host')
         self.ack(0x73, meta)
-        chunk = min(info['chunk_limit'], 256 * 1024)
+        chunk = min(info['chunk_limit'], 64 * 1024)
         cur = 0
         last_pct = -1
         for off in range(0, len(payload), chunk):
