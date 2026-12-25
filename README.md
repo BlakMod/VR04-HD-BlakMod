@@ -25,11 +25,11 @@
 | Feature | Details |
 | :--- | :--- |
 | **Digital HD (`fpvOS`)** | Full `fpvOS` ground-unit interface with custom **BlakMod** theme (`1920×1080`). |
-| **5.8 GHz Analog PAL/NTSC** | Built-in `AnalogAscention` running over AR8030 SDIO — **50 fps PAL colour, 0 dropped frames**, CPU0/CPU1 isolated, real-time SDIO reader (`SCHED_FIFO`), half-res PAL NEON optimization. |
+| **5.8 GHz Analog PAL/NTSC (Low Latency)** | Built-in `AnalogAscention` over AR8030 SDIO — **50 fps PAL colour, 0 dropped frames**, CPU0/CPU1 isolated, real-time SDIO reader (`SCHED_FIFO`), half-res PAL NEON, **`LOWEST DELAY` beam-racing default (`beta2`)**. |
 | **Standalone Switching (No PC needed)** | Switch **HD ↔ Analog** directly from the menu (`AIR UNIT → RADIO → Receiver`) **OR** by holding the physical **`BACK` button for 2.5 seconds** (`vr04-mode-switch`). |
 | **Hardware Analog DVR (Wave5 VPU)** | Hardware H.264 `640×480 @ 50 fps` (`6 Mbit/s`) encoding via `/dev/video1` + hardware decoding/playback via `/dev/video0` directly inside the goggles (stored cleanly in `/mnt/sd/fpvos/analog-dvr/`, isolated from HD HEVC recordings). |
-| **PC → VR04 HD Screen Stream (1080p60)** | Stream your Windows desktop, simulators, or movies directly to the goggles over USB-C at **1920×1080 @ 60 fps HEVC** via hardware Wave5 decoder (`TCP :8089`, zero idle overhead). |
-| **USB Screen Recorder (`TCP :8088`)** | Continuous 1080p MP4 screen capture tool over USB (`tools/vr04_screen_rec.py`). |
+| **PC → VR04 HD Screen Stream (1080p60)** | Stream your Windows desktop or FPV simulators (**Liftoff / Velocidrone / Uncrashed**) to the goggles over USB-C at **1920×1080 @ 60 fps HEVC** via hardware Wave5 decoder (`TCP :8089`, standalone **`BlakMod_PC_Stream.exe`** — no Python or ffmpeg needed!). |
+| **Live PC Viewer & Recorder (`TCP :8088`)** | Standalone **`BlakMod_Viewer.exe`** (no Python needed!) — live resizable 16:9 goggles window with **OBS Clean Mode (`F11`)**, 1-click 1080p MP4 recording & PNG snapshots across HD ↔ Analog switches. |
 | **Safe Dual-Bank Install** | Flashes **only to Bank 2**. Stock BetaFPV firmware (`Bank 1`), `factory`, and stock bootloaders are **never touched**. |
 
 ---
@@ -47,27 +47,29 @@ Full step-by-step guides with screenshots/commands & rollback instructions:
 - 🇵🇱 **Polska instrukcja instalacji:** [INSTALL_PL.md](INSTALL_PL.md)
 - 🇬🇧 **English Installation Guide:** [INSTALL_EN.md](INSTALL_EN.md)
 
-### Easiest Way — Standalone Windows GUI Installer (No Python Needed!)
-1. Download **`BlakMod_VR04_Installer.exe`** from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)** *(includes the verified `.fwu` firmware + microSD Analog config built right in)*.
+### Easiest Way — Standalone Windows GUI Tools (No Python or ffmpeg Needed!)
+1. Download **`BlakMod_VR04_Installer.exe`** from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)** *(includes the verified `beta2` `.fwu` firmware, `32 KB` sliced USB transfer fix, automatic VR04 HD vs Pro check, and `LOWEST DELAY` microSD Analog config)*.
 2. Double-click **`BlakMod_VR04_Installer.exe`** (switch **EN / PL** in the top-right corner).
 3. Power ON your VR04 HD goggles (running `fpvOS`), plug in USB-C, and click **`INSTALL fpvOS · BLAKMOD (Bank 2)`** (~50 seconds, auto-verifies SHA256 & boot).
-4. *(Recommended for Analog)* Click **`Prepare microSD Card (Analog Config)`** in the same app and pick your microSD card drive to copy the 0-drop PAL 50 fps config automatically.
+4. *(Recommended for Analog)* Click **`Prepare microSD Card (Analog Config)`** in the same app and pick your microSD card drive to copy the low-latency 0-drop config automatically.
+5. *(Optional PC Apps)* Download **`BlakMod_Viewer.exe`** (live goggles screen on PC / OBS + 1-click MP4 recording) and **`BlakMod_PC_Stream.exe`** (stream PC / FPV simulators to goggles at 1080p60 HEVC).
+
+> **Important for Digital HD:** `fpvOS` on VR04 HD uses the open-source **Open8030** radio firmware — for Digital HD to link cleanly with your drone (especially if updated to BetaFPV stock `2.0.x`), flash **`fpvOS` onto your P1 Air Unit** too using the official **[fpvOS Flasher](https://gehee.github.io/fpvOS_flasher/)** (also safe Dual-Bank!).
 
 ### CLI / Manual Install (Windows / Linux / macOS)
-1. Download **`fpvos-vr04-hd-2026.11.beta1-blakmod.fwu`** (or `BlakMod-VR04-HD-v1.0.0-beta1-Windows-Pack.zip`) from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)**.
+1. Download **`fpvos-vr04-hd-2026.11.beta2-blakmod.fwu`** (or `BlakMod-VR04-HD-v1.0.0-beta2-Windows-Pack.zip`) from **[Releases](https://github.com/BlakMod/VR04-HD-BlakMod/releases/latest)**.
 2. Verify checksum against [`SHA256SUMS.txt`](SHA256SUMS.txt):
    ```text
-   fc5963afb50e42af44243b1a2f1a8742b9b205dc1bbac4ca3e67dd5bc551371b  fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
-   e9c7667274e2e09f3d0ab163d2ec3585f78009bc9bda817c2c5b066f5dd17457  BlakMod_VR04_Installer.exe
+   220dd0bf6703d11c0071e16744e6dcd86e8ee3ad4ad09bc07b7d03436068e921  fpvos-vr04-hd-2026.11.beta2-blakmod.fwu
    ```
 3. Power on your VR04 HD goggles, connect via **USB-C data cable**, and run:
    ```bash
    pip install pyserial
-   python tools/client_win.py --board p1-gnd install fpvos-vr04-hd-2026.11.beta1-blakmod.fwu
+   python tools/client_win.py --board p1-gnd install fpvos-vr04-hd-2026.11.beta2-blakmod.fwu
    ```
 4. Wait for `"installed": true` and `"boot_verified": true` (~50 seconds). Goggles reboot automatically into **fpvOS · BlakMod**!
 
-> **Starting from stock BetaFPV firmware?** First install base `fpvOS` into Bank 2 using the official **[fpvOS Recovery](https://github.com/gehee/fpvOS/releases)** tool (keeping stock BetaFPV intact in Bank 1), then flash `fpvos-vr04-hd-2026.11.beta1-blakmod.fwu` above. See [INSTALL_EN.md](INSTALL_EN.md) / [INSTALL_PL.md](INSTALL_PL.md) for details.
+> **Starting from stock BetaFPV firmware?** First install base `fpvOS` into Bank 2 using the official **[fpvOS Flasher](https://gehee.github.io/fpvOS_flasher/)** (keeping stock BetaFPV intact in Bank 1), then flash `v1.0.0-beta2` above. See [INSTALL_EN.md](INSTALL_EN.md) / [INSTALL_PL.md](INSTALL_PL.md) for details.
 
 ---
 
